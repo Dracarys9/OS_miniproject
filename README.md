@@ -1,3 +1,145 @@
+README-CLEAN: Memory Management Simulator (single copy)
+
+This file intentionally contains a single, minimal README copy. If you still see repeated content, please reload the workspace. 
+
+# Memory Management Simulator (memsim)
+
+An educational memory-allocation simulator and visualizer for Operating Systems labs.
+This repository contains a tiny kernel-mode example (Linux), a Windows-friendly HTTP
+simulator, workload scripts, and a Matplotlib-based visualizer with interactive controls
+and headless capture for demos.
+
+## What's new (summary)
+- Live textual output panel (recent /proc or service lines)
+- Per-allocator bar chart and per-component stacked area
+- Short-term forecasting (moving average + linear trend)
+- CSV logging and headless PNG export for automated demos
+- Scenario presets, keyboard shortcuts, and GUI buttons
+- Larger, persistent `pulse` command (32 MB) for clear demo spikes
+- Service: `tag=` support for allocations, increased timeouts, and robust write handling
+
+## Project layout
+- `memsim_kmod.c` — Linux kernel module (read-only `/proc/memsim`) — Linux only
+- `memsim_service.py` — HTTP simulator for Windows and headless runs (http://127.0.0.1:8765/memsim)
+- `memsim_visualizer.py` — Matplotlib dashboard (interactive or headless)
+- `memsim_client.py` — helper to POST textual commands to the service
+- `scripts/memsim_workload.py` — workload generator (tags allocations by component)
+- `scripts/memsim_pulse.py` — pulse generator for alloc/free spikes
+- `scripts/scenario_runner.py` — orchestrator that can produce headless PNGs
+
+## Dependencies
+- Python 3.8+ (3.10/3.11/3.12 tested)
+- `matplotlib`
+
+Install (recommended in PowerShell):
+
+```pwsh
+python -m venv .venv
+& ./.venv/Scripts/Activate.ps1
+pip install --upgrade pip
+pip install matplotlib
+```
+
+## Quick run (Windows / simulator)
+
+1. Start the HTTP simulator:
+
+```pwsh
+& ./.venv/Scripts/Activate.ps1
+python memsim_service.py
+```
+
+2. Start a workload (in another shell):
+
+```pwsh
+& ./.venv/Scripts/Activate.ps1
+python scripts/memsim_workload.py --duration 60 --intensity 1.25
+```
+
+3. Start the visualizer (interactive):
+
+```pwsh
+& ./.venv/Scripts/Activate.ps1
+python memsim_visualizer.py --duration 0
+```
+
+Notes:
+- The visualizer auto-detects the HTTP service on Windows and `/proc/memsim` on Linux.
+- `--duration 0` runs indefinitely until you close the window.
+
+## Headless / automated demo
+
+Capture a PNG without opening the GUI:
+
+```pwsh
+& ./.venv/Scripts/Activate.ps1
+python memsim_visualizer.py --headless --duration 30 --save-png memsim_demo.png
+```
+
+Or use the orchestrator to start service+workload+headless visualizer:
+
+```pwsh
+& ./.venv/Scripts/Activate.ps1
+python scripts/scenario_runner.py --duration-sec 15 --intensity 1.5 --out memsim_demo.png
+```
+
+## Interactive UI (hotkeys and buttons)
+- `p` or `Pulse` button — trigger a 32 MB pulse that persists for a few samples then frees
+- `i` — prompt for a manual command (e.g. `alloc 4M vmalloc tag=db`)
+- `1`,`2`,`3` or `Scenario 1/2/3` buttons — start preset scenarios
+- `0` or `Stop` button — stop a running scenario
+
+Buttons in the GUI perform the same actions as the keys.
+
+## Commands supported (writes)
+- `alloc <size> [kmalloc|vmalloc|pages] [tag=<component>]`
+- `free <id>`
+- `clear`
+- `list`
+
+Example (client):
+
+```pwsh
+python memsim_client.py "alloc 16M vmalloc tag=cache"
+```
+
+Using `tag=` lets the visualizer attribute allocations to logical components (web, cache, analytics) and show stacked area charts by component.
+
+## Developer notes / changed files
+- `memsim_visualizer.py`: multi-panel UI, per-method bars, per-component stacked area, recent textual pane, forecasting, CSV logging, headless PNG save, pulse persistence, scenario presets, keyboard shortcuts and buttons.
+- `memsim_service.py`: added `tag=` parsing for `alloc` and robust response writes to handle client disconnects.
+- `scripts/memsim_workload.py`: now tags allocations and uses a longer HTTP timeout.
+- `memsim_client.py`: increased client timeout to 5s.
+
+## Troubleshooting
+- No data in visualizer: ensure `memsim_service.py` is running (Windows) or kernel module is loaded (Linux `/proc/memsim`).
+- POST timeouts: increase `--timeout` on clients or confirm `127.0.0.1:8765` is reachable.
+- Server tracebacks on writes: update includes handling for BrokenPipe/ConnectionAborted; restart the service after pulling updates.
+
+## Running on Linux (optional kernel module)
+
+Building the kernel module requires matching kernel headers and build tools (Linux VM):
+
+```bash
+make
+sudo insmod memsim_kmod.ko
+cat /proc/memsim
+echo "alloc 8M vmalloc" | sudo tee /proc/memsim
+sudo python3 memsim_visualizer.py
+sudo rmmod memsim_kmod
+```
+
+If kernel headers are missing, install them for your distribution (e.g., `linux-headers-$(uname -r)` on Debian/Ubuntu).
+
+## Next steps (ideas)
+- Replace linear forecast with a small ARIMA/Prophet model (requires `statsmodels` or `prophet`).
+- Add a Plotly Dash web UI for remote demos.
+
+If you'd like, I can add a `requirements.txt` and commit the README changes.
+
+---
+*Updated: November 17, 2025*
+
 # Memory Management Simulator (memsim)
 
 A compact teaching project for FR. CRCE Operating Systems Lab 2025-26. The kernel component allocates/free memory using three allocators and reports through `/proc/memsim`; the Python script plots two live lines so you can see the effect from user space.

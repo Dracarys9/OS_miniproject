@@ -1,7 +1,3 @@
-README-CLEAN: Memory Management Simulator (single copy)
-
-This file intentionally contains a single, minimal README copy. If you still see repeated content, please reload the workspace. 
-
 # Memory Management Simulator (memsim)
 
 An educational memory-allocation simulator and visualizer for Operating Systems labs.
@@ -568,16 +564,3 @@ echo "alloc 8M vmalloc" | sudo tee /proc/memsim
 sudo python3 memsim_visualizer.py
 sudo rmmod memsim_kmod
 ```
-
-Note: compiling a kernel module requires matching kernel headers and build environment. The Windows simulator is provided so demonstrations do not require this step.
-
-**Next steps / enhancement ideas**
-- Replace the simple linear forecast with a small ARIMA or Prophet model for longer-term prediction (would add `statsmodels` or `prophet`).
-- Add a lightweight web dashboard (Plotly Dash / FastAPI) for richer interactivity on mobile devices.
-
-If you want, I can:
-- add a short `requirements.txt` and `python -m pip install -r requirements.txt` instructions, or
-- commit the README update and create a demo script that captures a set of PNGs for a presentation.
-
----
-*Updated: November 17, 2025 — README refreshed to document recent visualizer, service, and script improvements.*

@@ -5,7 +5,7 @@
  *   Student A - created the /proc file and kept the text command parser simple.
  *   Student B - built the linked-list structure that remembers allocations.
  *   Student C - handled the status report to user space and module lifecycle.
- */
+ */ 
 
 /* include order: general kernel helpers first */
 #include <linux/init.h>        /* needed for module_init / module_exit macros */

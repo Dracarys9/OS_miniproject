@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:10,000
+Meet memsim, an educational memory simulator for operating systems demos and teaching. It exposes a simple text API—either as a Linux kernel /proc/memsim file or as a lightweight HTTP service on Windows.
+
+2
+00:00:10,000 --> 00:00:20,000
+The project has three parts: the kernel module for Linux or memsim_service.py for Windows, helper workload scripts, and memsim_visualizer.py, a dashboard that reads the same text API.
+
+3
+00:00:20,000 --> 00:00:30,000
+The visualizer shows total used and free memory over time, per-method bars for allocation types such as pages or mmap, and a stacked area by component tag.
+
+4
+00:00:30,000 --> 00:00:40,000
+A recent-lines panel shows the textual /proc or HTTP data stream in real time so you can correlate logs with graphs.
+
+5
+00:00:40,000 --> 00:00:50,000
+When a workload or a manual pulse allocates memory, you’ll see a spike in the totals graph and a bar increase for the allocation method.
+
+6
+00:00:50,000 --> 00:01:00,000
+The component tag appears in the stacked area and in the log; frees remove blocks and update the same views so changes are easy to follow.
+
+7
+00:01:00,000 --> 00:01:10,000
+Use the scenario scripts in the scripts/ folder to generate repeatable load and pulses for predictable demos and tests.
+
+8
+00:01:10,000 --> 00:01:20,000
+Scenario runner processes start and stop worker scripts that POST commands or write to /proc/memsim, producing realistic allocation patterns.
+
+9
+00:01:20,000 --> 00:01:30,000
+For automated demos or documentation, the visualizer can run headless and save a PNG snapshot and a CSV of the data.
+
+10
+00:01:30,000 --> 00:01:40,000
+Headless mode is ideal for CI pipelines or making consistent slides and screenshots without the GUI.
+
+11
+00:01:40,000 --> 00:01:50,000
+Each allocation can include a tag= field. Tags label allocations by component so the stacked area and logs show ownership over time.
+
+12
+00:01:50,000 --> 00:02:00,000
+The GUI has buttons and keyboard shortcuts for triggering pulses, starting scenarios, and pausing the live stream during demos.
+
+13
+00:02:00,000 --> 00:02:10,000
+Manual commands can be sent to the service to create allocations for demonstrations, making interactive teaching easy.
+
+14
+00:02:10,000 --> 00:02:20,000
+On Linux, build and load memsim_kmod.c to expose /proc/memsim. On Windows, run memsim_service.py or use run_memsim_windows.cmd.
+
+15
+00:02:20,000 --> 00:02:30,000
+Quick demo steps: start the service, run the visualizer pointing at /proc/memsim or the HTTP URL, then run scripts/scenario_runner.py to produce activity.
+
+16
+00:02:30,000 --> 00:02:40,000
+Watch the graphs and logs update live: totals, method bars, and the stacked components will show who used memory and when.
+
+17
+00:02:40,000 --> 00:02:50,000
+memsim is lightweight, extensible, and ideal for teaching how allocations behave. Adapt it to your course or demo.
+
+18
+00:02:50,000 --> 00:03:00,000
+Clone the repository, try a scenario, and use headless modes for slides. Links and commands are in the repo—explore and contribute.

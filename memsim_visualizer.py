@@ -165,7 +165,8 @@ def main():
     parser.add_argument("--duration", type=int, default=0,
                         help="stop after N samples (0 = run forever)")
     parser.add_argument("--save-png", help="optional path to save a PNG of the final figure")
-    parser.add_argument("--headless", action="store_true", help="run without opening a GUI and save PNG (requires --save-png)")
+    parser.add_argument("--save-frames", help="directory to save per-sample PNG frames when running headless")
+    parser.add_argument("--headless", action="store_true", help="run without opening a GUI and save PNG (requires --save-png or --save-frames)")
     parser.add_argument("--warn-mb", type=float, default=256.0,
                         help="warning threshold for allocated memory in MB (0 to disable)")
     parser.add_argument("--alert-mb", type=float, default=512.0,
@@ -596,7 +597,11 @@ def main():
             plt.close(fig)  # Student C: auto-close plot when duration reached
         return ln_total, ln_free  # tell FuncAnimation which artists changed
 
-    ani = animation.FuncAnimation(fig, update, interval=REFRESH_MS, blit=False, cache_frame_data=False)  # keep reference so animation stays alive
+    # Create the animation only when running with a GUI. For headless
+    # mode we run the update loop manually and save a PNG; creating a
+    # FuncAnimation in headless runs can trigger GC warnings.
+    if not args.headless:
+        ani = animation.FuncAnimation(fig, update, interval=REFRESH_MS, blit=False, cache_frame_data=False)  # keep reference so animation stays alive
     plt.title("memsim monitor")  # title for figure window
     plt.tight_layout(rect=(0, 0.03, 1, 0.98))  # ensure layout looks neat while leaving space for buttons
 
@@ -604,20 +609,39 @@ def main():
     # of samples and save the PNG without opening a GUI. This is useful for
     # automated scenario runs where a display may be unavailable or when we
     # want to capture an image directly.
-    if args.headless and args.save_png:
+    if args.headless and (args.save_png or args.save_frames):
         if args.duration <= 0:
             samples = 60
         else:
             samples = args.duration
-        for _ in range(samples):
+        # prepare frames directory if requested
+        frames_dir = None
+        if args.save_frames:
+            frames_dir = os.path.abspath(args.save_frames)
+            try:
+                os.makedirs(frames_dir, exist_ok=True)
+            except Exception as e:
+                print(f"Failed to create frames dir {frames_dir}: {e}")
+                frames_dir = None
+
+        for i in range(samples):
             update(None)
+            # optionally save per-sample frame (use index for ordering)
+            if frames_dir:
+                try:
+                    frame_path = os.path.join(frames_dir, f"frame_{i:04d}.png")
+                    fig.savefig(frame_path)
+                except Exception as e:
+                    print(f"Failed to save frame {i} to {frames_dir}: {e}")
             # sleep between samples so the service has time to respond if needed
             time.sleep(REFRESH_MS / 1000.0)
-        try:
-            fig.savefig(args.save_png)
-            print(f"Saved final figure to {args.save_png}")
-        except Exception as e:
-            print(f"Failed to save PNG {args.save_png}: {e}")
+        # if a single final PNG requested, save it as well
+        if args.save_png:
+            try:
+                fig.savefig(args.save_png)
+                print(f"Saved final figure to {args.save_png}")
+            except Exception as e:
+                print(f"Failed to save PNG {args.save_png}: {e}")
     else:
         plt.show()  # block until window closes (auto-closed when --duration reached)
 

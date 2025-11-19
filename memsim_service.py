@@ -26,6 +26,7 @@ import json
 import time
 import re
 import sys
+import os
 
 PORT = 8765
 
@@ -152,19 +153,36 @@ class Handler(BaseHTTPRequestHandler):
         if op == 'alloc':
             if len(parts) < 2:
                 return 'error: alloc needs size\n'
-            size = SIM.parse_size(parts[1])
+            # allow alloc <size> or alloc file=<path> or alloc <size> tag=... method
+            raw_size_token = parts[1]
             method = None
             tag = None
-            # parse remaining tokens: explicit method like 'vmalloc' or key=value pairs like tag=web
+            file_path = None
+            # parse remaining tokens: explicit method like 'vmalloc' or key=value pairs like tag=web or file=path
             for tok in parts[2:]:
                 if '=' in tok:
                     k, v = tok.split('=', 1)
                     if k == 'tag':
                         tag = v
+                    elif k == 'file':
+                        # allow URL-encoded paths or plain paths
+                        file_path = urllib.parse.unquote(v)
                 else:
                     # token without '=' may be an explicit method
                     if tok in ('kmalloc', 'vmalloc', 'pages'):
                         method = tok
+
+            # determine size: from file if provided, otherwise parse token
+            if file_path:
+                try:
+                    if not os.path.exists(file_path) or not os.path.isfile(file_path):
+                        return f'error: file not found: {file_path}\n'
+                    size = os.path.getsize(file_path)
+                except Exception as e:
+                    return f'error: cannot read file size: {e}\n'
+            else:
+                size = SIM.parse_size(raw_size_token)
+
             if method is None:
                 method = ('pages' if size > 2 * 1024 * 1024 else 'vmalloc' if size > 256 * 1024 else 'kmalloc')
             if method not in ('kmalloc', 'vmalloc', 'pages'):
@@ -177,7 +195,8 @@ class Handler(BaseHTTPRequestHandler):
                         if b.id == bid:
                             b.tag = tag
                             break
-            return f'alloc id={bid} size={size} method={method}'+(f' tag={tag}' if tag else '')+"\n"
+            # include file= in response when used
+            return f'alloc id={bid} size={size} method={method}' + (f' tag={tag}' if tag else '') + (f' file={file_path}' if file_path else '') + "\n"
         elif op == 'free':
             if len(parts) < 2:
                 return 'error: free needs id\n'
